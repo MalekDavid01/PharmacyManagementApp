@@ -1,0 +1,65 @@
+#version: "3.8"
+#
+#services:
+#  db:
+#    image: postgres:16
+#    container_name: uyp-postgres
+#    environment:
+#      POSTGRES_DB: uypdb
+#      POSTGRES_USER: uypuser
+#      POSTGRES_PASSWORD: uyppassword
+#    ports:
+#      - "5433:5432"
+#    volumes:
+#      - uyp-postgres-data:/var/lib/postgresql/data
+#
+#  pgadmin:
+#    image: dpage/pgadmin4
+#    container_name: uyp-pgadmin
+#    environment:
+#      PGADMIN_DEFAULT_EMAIL: admin@uyp.local
+#      PGADMIN_DEFAULT_PASSWORD: admin
+#    ports:
+#      - "5050:80"
+#    depends_on:
+#      - db
+#
+#volumes:
+#  uyp-postgres-data:
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16
+    container_name: uyp-postgres
+    environment:
+      POSTGRES_DB: uypdb
+      POSTGRES_USER: uypuser
+      POSTGRES_PASSWORD: uyppassword
+    ports:
+      - "5431:5432"   # only HTTP port exposed to host
+    volumes:
+      - uyp-postgres-data:/var/lib/postgresql/data
+    # IMPORTANT: no ports exposed -> no conflict with host 5432
+
+  app:
+    build: .
+    container_name: uyp-pms-app
+    depends_on:
+      - db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/uypdb
+      SPRING_DATASOURCE_USERNAME: uypuser
+      SPRING_DATASOURCE_PASSWORD: uyppassword
+    ports:
+      - "8080:8080"   # only HTTP port exposed to host
+  frontend:
+    build: ../../Front-End
+    container_name: Front-End
+    ports:
+      - "3000:80"
+    depends_on:
+      - app
+
+volumes:
+  uyp-postgres-data:
